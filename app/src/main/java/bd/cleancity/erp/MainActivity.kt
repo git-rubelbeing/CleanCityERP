@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -51,6 +52,8 @@ private val TealDark = Color(0xFF004D40)
 private val Page = Color(0xFFF4F7F6)
 private val Ink = Color(0xFF172522)
 private val Muted = Color(0xFF52635F)
+private val Mint = Color(0xFFE5F4EF)
+private val SoftBlue = Color(0xFFEAF1FF)
 
 private data class ErpModule(
     val title: String,
@@ -95,7 +98,8 @@ fun CleanCityApp() {
     var selectedAction by remember { mutableStateOf<String?>(null) }
     val colors = lightColorScheme(
         primary = Teal, onPrimary = Color.White, secondary = TealDark,
-        background = Page, surface = Color.White, onSurface = Ink, onBackground = Ink
+        background = Page, surface = Color.White, onSurface = Ink, onBackground = Ink,
+        tertiary = Color(0xFF3157A4), surfaceVariant = Mint, onSurfaceVariant = Muted
     )
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize(), color = Page) {
@@ -252,6 +256,7 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
     val inputs = remember(key) { mutableStateListOf("", "", "") }
     var validation by remember { mutableStateOf<String?>(null) }
     var deleteIndex by remember { mutableStateOf<Int?>(null) }
+    var detailIndex by remember { mutableStateOf<Int?>(null) }
 
     Column(
         modifier = Modifier.fillMaxSize().background(Page)
@@ -306,8 +311,9 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("তথ্য সংরক্ষণ করুন", fontSize = 16.sp) }
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Color.White)
+                ) { Text("তথ্য সংরক্ষণ করুন", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -323,24 +329,54 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
         } else {
             records.forEachIndexed { index, record ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { detailIndex = index },
+                    colors = CardDefaults.cardColors(containerColor = if (index % 2 == 0) Color.White else Mint),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        record.forEachIndexed { fieldIndex, value ->
-                            Text(labels[fieldIndex] + ": " + value, color = Ink, fontSize = 14.sp)
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(record.firstOrNull().orEmpty().ifBlank { "রেকর্ড #${index + 1}" }, color = TealDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        record.drop(1).take(1).forEach { Text(it, color = Ink, fontSize = 14.sp) }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("বিস্তারিত দেখতে চাপ দিন  ›", color = Teal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { deleteIndex = index }) { Text("মুছুন", color = Color(0xFFB3261E)) }
                         }
-                        TextButton(onClick = { deleteIndex = index }) { Text("এই রেকর্ড মুছুন", color = Color(0xFFB3261E)) }
                     }
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
-            Text("মডিউলে ফিরে যান", fontSize = 16.sp)
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = TealDark, contentColor = Color.White)) {
+            Text("মডিউলে ফিরে যান", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
+    }
+
+    if (detailIndex != null) {
+        val detailRecord = records.getOrNull(detailIndex!!)
+        if (detailRecord != null) {
+            AlertDialog(
+                onDismissRequest = { detailIndex = null },
+                title = { Text("সম্পূর্ণ রেকর্ড", color = TealDark, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(action, color = Muted, fontSize = 13.sp)
+                        detailRecord.forEachIndexed { fieldIndex, value ->
+                            Card(colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(10.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text(labels.getOrElse(fieldIndex) { "তথ্য ${fieldIndex + 1}" }, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(value.ifBlank { "—" }, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { detailIndex = null }) { Text("বন্ধ করুন", color = Teal) } },
+                dismissButton = { TextButton(onClick = { deleteIndex = detailIndex; detailIndex = null }) { Text("রেকর্ড মুছুন", color = Color(0xFFB3261E)) } }
+            )
+        }
     }
 
     if (deleteIndex != null) {
