@@ -276,34 +276,44 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
                 labels.forEachIndexed { index, label ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(label, color = TealDark, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        TextField(
-                            value = inputs[index],
-                            onValueChange = { inputs[index] = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = index != 2,
-                            textStyle = TextStyle(
-                                color = Color(0xFF111827),
+                        // Explicitly force both the editable text and its inherited
+                        // content style to dark ink; keep the field surface pure white.
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.material3.LocalTextStyle provides TextStyle(
+                                color = Color(0xFF111111),
                                 fontSize = 16.sp
                             ),
-                            placeholder = {
-                                Text("এখানে লিখুন...", color = Color(0xFF6B7280), fontSize = 16.sp)
-                            },
-                            colors = TextFieldDefaults.colors(
-                                focusedTextColor = Color(0xFF111827),
-                                unfocusedTextColor = Color(0xFF111827),
-                                disabledTextColor = Color(0xFF6B7280),
-                                errorTextColor = Color(0xFFB3261E),
-                                focusedContainerColor = Color.White,
-                                unfocusedContainerColor = Color.White,
-                                disabledContainerColor = Color(0xFFF3F4F6),
-                                cursorColor = Teal,
-                                focusedIndicatorColor = Teal,
-                                unfocusedIndicatorColor = Teal,
-                                focusedPlaceholderColor = Color(0xFF6B7280),
-                                unfocusedPlaceholderColor = Color(0xFF6B7280)
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        )
+                            androidx.compose.material3.LocalContentColor provides Color(0xFF111111)
+                        ) {
+                            TextField(
+                                value = inputs[index],
+                                onValueChange = { inputs[index] = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = index != 2,
+                                textStyle = TextStyle(
+                                    color = Color(0xFF111111),
+                                    fontSize = 16.sp
+                                ),
+                                placeholder = {
+                                    Text("এখানে লিখুন...", color = Color(0xFF6B7280), fontSize = 16.sp)
+                                },
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color(0xFF111111),
+                                    unfocusedTextColor = Color(0xFF111111),
+                                    disabledTextColor = Color(0xFF6B7280),
+                                    errorTextColor = Color(0xFFB3261E),
+                                    focusedContainerColor = Color.White,
+                                    unfocusedContainerColor = Color.White,
+                                    disabledContainerColor = Color(0xFFF3F4F6),
+                                    cursorColor = Teal,
+                                    focusedIndicatorColor = Teal,
+                                    unfocusedIndicatorColor = Teal,
+                                    focusedPlaceholderColor = Color(0xFF6B7280),
+                                    unfocusedPlaceholderColor = Color(0xFF6B7280)
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
                     }
                 }
                 if (validation != null) Text(validation!!, color = Color(0xFFB3261E), fontSize = 13.sp)
