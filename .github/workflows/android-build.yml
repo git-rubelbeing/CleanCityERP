@@ -31,14 +31,27 @@ jobs:
         with:
           packages: ''
 
+      # Keep the CI debug signing identity stable between builds.
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cleancity-android-debug-signing-v1
+
       - name: Install Android SDK packages
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build CleanCity APK
+      - name: Build and verify CleanCity APK
         run: |
+          set -euo pipefail
           gradle --no-daemon :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/CleanCity.apk
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:"
+          cp "$APK" app/build/outputs/apk/debug/CleanCity.apk
+          sha256sum app/build/outputs/apk/debug/CleanCity.apk
 
       - name: Upload CleanCity APK
         uses: actions/upload-artifact@v4
