@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 class DashboardViewModel(private val repository: DashboardRepository) : ViewModel() {
  private val _range=MutableStateFlow(LocalDate.now().withDayOfMonth(1) to LocalDate.now())
- val range:StateFlow<Pair<LocalDate,LocalDate>>=_range
+ val range:StateFlow<Pair<LocalDate,LocalDate>> =_range
  val transactions:StateFlow<List<DashboardTransaction>>=_range.flatMapLatest { repository.transactionsFor(it.first,it.second) }.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),emptyList())
  val collectionTotal:StateFlow<Long>=_range.flatMapLatest { repository.collectionTotalFor(it.first,it.second) }.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),0L)
  val settings:StateFlow<DashboardSettings?>=repository.observeSettings().stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),null)
