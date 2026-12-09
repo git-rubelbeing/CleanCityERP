@@ -26,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -244,7 +245,7 @@ private fun ModuleScreen(module: ErpModule, onBack: () -> Unit, onActionClick: (
 private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val key = remember(module.title, action) { "records_" + module.title + "_" + action }
-    val records = remember(key) { mutableStateListOf<List<String>>().apply { addAll(loadRecords(context, key)) } }
+    val records = remember(key) { mutableStateListOf<List<String>>().apply { addAll(loadOrSeedRecords(context, key, module, action)) } }
     val labels = fieldsFor(module, action)
     val inputs = remember(key) { mutableStateListOf("", "", "") }
     var validation by remember { mutableStateOf<String?>(null) }
@@ -262,13 +263,26 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("নতুন তথ্য যোগ করুন", color = TealDark, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("নিচের সংরক্ষিত নমুনা রেকর্ড দেখে ফর্ম পরীক্ষা করুন।", color = Muted, fontSize = 13.sp)
                 labels.forEachIndexed { index, label ->
                     OutlinedTextField(
                         value = inputs[index],
                         onValueChange = { inputs[index] = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(label) },
-                        singleLine = index != 2
+                        label = { Text(label, color = TealDark) },
+                        singleLine = index != 2,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 16.sp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Ink,
+                            unfocusedTextColor = Ink,
+                            focusedBorderColor = Teal,
+                            unfocusedBorderColor = Color(0xFF607D78),
+                            focusedLabelColor = Teal,
+                            unfocusedLabelColor = Muted,
+                            cursorColor = Teal,
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White
+                        )
                     )
                 }
                 if (validation != null) Text(validation!!, color = Color(0xFFB3261E), fontSize = 13.sp)
@@ -359,4 +373,28 @@ private fun saveRecords(context: Context, key: String, records: List<List<String
     }
     context.getSharedPreferences("cleancity_local_data", Context.MODE_PRIVATE)
         .edit().putString(key, array.toString()).apply()
+}
+
+private fun sampleRecord(module: ErpModule, action: String): List<String> = when (module.title) {
+    "গ্রাহক ও ভবন" -> if (action.contains("ভবন")) listOf("H-102", "ধানমন্ডি, ঢাকা", "12") else listOf("মোঃ রহিম উদ্দিন", "01712345678", "H-102 / Flat-3A")
+    "বিল ও পেমেন্ট" -> if (action.contains("পেমেন্ট")) listOf("INV-2026-001", "1500", "bKash") else listOf("CUS-001 / INV-2026-001", "12-2026", "1500")
+    "দৈনিক সংগ্রহ" -> listOf("H-102 / Flat-3A", "করিম / রুট-01", "সংগ্রহ সম্পন্ন")
+    "অভিযোগ" -> listOf("মোঃ সালমা বেগম", "01712345678 / ধানমন্ডি", "বর্জ্য সংগ্রহ হয়নি / নতুন")
+    "কর্মী ও উপস্থিতি" -> if (action.contains("উপস্থিতি")) listOf("EMP-001 / করিম", "10-12-2026", "উপস্থিত") else listOf("মোঃ করিম", "01812345678", "সংগ্রাহক / 18000")
+    "বর্জ্য ব্যবস্থাপনা" -> listOf("গৃহস্থালি", "25 কেজি", "ধানমন্ডি / ট্রান্সফার স্টেশন")
+    "যানবাহন" -> listOf("ঢাকা মেট্রো-গ-১২-৩৪৫৬", "চালক: করিম / রুট-01", "ট্রিপ-01 / 500 টাকা / সার্ভিস ঠিক")
+    else -> listOf("দৈনিক সংগ্রহ রিপোর্ট", "10-12-2026", "পরীক্ষার নমুনা")
+}
+
+private fun loadOrSeedRecords(context: Context, key: String, module: ErpModule, action: String): List<List<String>> {
+    val prefs = context.getSharedPreferences("cleancity_local_data", Context.MODE_PRIVATE)
+    val saved = loadRecords(context, key)
+    val seedFlag = "seeded_" + key
+    if (!prefs.getBoolean(seedFlag, false)) {
+        val seeded = if (saved.isEmpty()) listOf(sampleRecord(module, action)) else saved
+        saveRecords(context, key, seeded)
+        prefs.edit().putBoolean(seedFlag, true).apply()
+        return seeded
+    }
+    return saved
 }
