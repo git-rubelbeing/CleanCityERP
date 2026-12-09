@@ -7,6 +7,8 @@ import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,8 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,7 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -265,25 +267,30 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
                 Text("নতুন তথ্য যোগ করুন", color = TealDark, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Text("নিচের সংরক্ষিত নমুনা রেকর্ড দেখে ফর্ম পরীক্ষা করুন।", color = Muted, fontSize = 13.sp)
                 labels.forEachIndexed { index, label ->
-                    OutlinedTextField(
-                        value = inputs[index],
-                        onValueChange = { inputs[index] = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(label, color = TealDark) },
-                        singleLine = index != 2,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 16.sp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Ink,
-                            unfocusedTextColor = Ink,
-                            focusedBorderColor = Teal,
-                            unfocusedBorderColor = Color(0xFF607D78),
-                            focusedLabelColor = Teal,
-                            unfocusedLabelColor = Muted,
-                            cursorColor = Teal,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(label, color = TealDark, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        BasicTextField(
+                            value = inputs[index],
+                            onValueChange = { inputs[index] = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color.White, RoundedCornerShape(10.dp))
+                                .border(1.dp, Teal, RoundedCornerShape(10.dp))
+                                .padding(horizontal = 14.dp, vertical = 15.dp),
+                            textStyle = TextStyle(
+                                color = Color.Black,
+                                fontSize = 16.sp
+                            ),
+                            cursorBrush = SolidColor(Teal),
+                            singleLine = index != 2,
+                            decorationBox = { innerTextField ->
+                                if (inputs[index].isEmpty()) {
+                                    Text("এখানে লিখুন...", color = Color(0xFF757575), fontSize = 16.sp)
+                                }
+                                innerTextField()
+                            }
                         )
-                    )
+                    }
                 }
                 if (validation != null) Text(validation!!, color = Color(0xFFB3261E), fontSize = 13.sp)
                 Button(
