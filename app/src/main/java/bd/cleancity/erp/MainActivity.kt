@@ -161,53 +161,162 @@ private fun WelcomeScreen(onStart: () -> Unit) {
 
 @Composable
 private fun DashboardScreen(onBack: () -> Unit, onModuleClick: (ErpModule) -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().background(Page)
-            .verticalScroll(rememberScrollState()).padding(20.dp)
-    ) {
-        Text("CleanCity", color = TealDark, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(4.dp))
-        Text("অফিস ড্যাশবোর্ড", color = Muted, fontSize = 16.sp)
-        Spacer(Modifier.height(18.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = TealDark)
-        ) {
+    val context = LocalContext.current
+    val repository = remember { bd.cleancity.erp.data.DashboardRepository(bd.cleancity.erp.data.CleanCityDatabase.getInstance(context).cleanCityDao()) }
+    val vm: bd.cleancity.erp.ui.DashboardViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = bd.cleancity.erp.ui.DashboardViewModel.Factory(repository))
+    val transactions by vm.transactions.collectAsState()
+    val totalPaisa by vm.collectionTotal.collectAsState()
+    val settings by vm.settings.collectAsState()
+    val range by vm.range.collectAsState()
+    var monthMenu by remember { mutableStateOf(false) }
+    var yearMenu by remember { mutableStateOf(false) }
+    var month by remember { mutableStateOf(java.time.LocalDate.now().monthValue) }
+    var year by remember { mutableStateOf(java.time.LocalDate.now().year) }
+    var dialog by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var csvText by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("CleanCity Dashboard") }
+    var target by remember { mutableStateOf("150000") }
+    var notifications by remember { mutableStateOf(true) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val money = java.text.NumberFormat.getNumberInstance(java.util.Locale("en", "BD"))
+    val currentSettings = settings
+    androidx.compose.runtime.LaunchedEffect(currentSettings) {
+        currentSettings?.let {
+            title = it.dashboardTitle
+            target = java.math.BigDecimal(it.monthlyTargetPaisa).divide(java.math.BigDecimal(100)).toPlainString()
+            notifications = it.notificationsEnabled
+        }
+    }
+    Column(Modifier.fillMaxSize().background(Page).verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Text(settings?.dashboardTitle ?: "CleanCity Dashboard", color = TealDark, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("অফিস ড্যাশবোর্ড • Offline-first", color = Muted, fontSize = 14.sp)
+        Spacer(Modifier.height(14.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = TealDark)) {
             Column(Modifier.padding(18.dp)) {
-                Text("স্বাগতম!", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text("মডিউল খুলে প্রয়োজনীয় তথ্য যোগ করুন। তথ্য এই ফোনে অফলাইনে সংরক্ষিত হবে।", color = Color.White, fontSize = 14.sp, lineHeight = 21.sp)
+                Text("স্বাগতম, Admin", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Room Database-এ সংরক্ষিত কালেকশন ও রিপোর্ট", color = Color.White, fontSize = 14.sp)
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Text("মডিউলসমূহ", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        erpModules.chunked(2).forEach { rowModules ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowModules.forEach { module ->
-                    Card(
-                        modifier = Modifier.weight(1f).height(126.dp).clickable { onModuleClick(module) },
-                        shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
-                            Text(module.title, color = TealDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(7.dp))
-                            Text(module.english, color = Muted, fontSize = 11.sp)
-                            Spacer(Modifier.height(7.dp))
-                            Text("খুলতে চাপ দিন  ›", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+        Spacer(Modifier.height(14.dp))
+        Text("রিপোর্টের সময়সীমা", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.Box {
+                TextButton(onClick = { monthMenu = true }) { Text("মাস: $month") }
+                androidx.compose.material3.DropdownMenu(expanded = monthMenu, onDismissRequest = { monthMenu = false }) {
+                    (1..12).forEach { m -> androidx.compose.material3.DropdownMenuItem(text = { Text(java.time.Month.of(m).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("bn"))) }, onClick = { month = m; monthMenu = false; vm.selectRange(java.time.LocalDate.of(year,m,1), java.time.LocalDate.of(year,m,1).withDayOfMonth(java.time.LocalDate.of(year,m,1).lengthOfMonth())) }) }
                 }
-                if (rowModules.size == 1) Spacer(Modifier.weight(1f))
             }
-            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Box {
+                TextButton(onClick = { yearMenu = true }) { Text("বছর: $year") }
+                androidx.compose.material3.DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
+                    (2024..2032).forEach { y -> androidx.compose.material3.DropdownMenuItem(text = { Text(y.toString()) }, onClick = { year = y; yearMenu = false; vm.selectRange(java.time.LocalDate.of(y,month,1), java.time.LocalDate.of(y,month,1).withDayOfMonth(java.time.LocalDate.of(y,month,1).lengthOfMonth())) }) }
+                }
+            }
         }
-        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
-            Text("আগের পেজে ফিরুন", fontSize = 16.sp)
+        Text("সময়কাল: ${range.first} থেকে ${range.second}", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("মোট আদায়", color = Muted, fontSize = 13.sp)
+                    Text("৳ ${money.format(totalPaisa / 100.0)}", color = TealDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("কালেকশন এন্ট্রি", color = Muted, fontSize = 13.sp)
+                    Text(transactions.size.toString(), color = TealDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         Spacer(Modifier.height(12.dp))
+        val targetPaisa = (target.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO).multiply(java.math.BigDecimal(100)).toLong()
+        val progress = if (targetPaisa > 0) (totalPaisa.toFloat() / targetPaisa).coerceIn(0f,1f) else 0f
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Column(Modifier.padding(14.dp)) {
+                Text("মাসিক কালেকশন টার্গেট", color = TealDark, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Teal)
+                Text("${(progress*100).toInt()}% সম্পন্ন • লক্ষ্য ৳$target", color = Muted, fontSize = 12.sp)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { dialog = "add" }, modifier = Modifier.weight(1f)) { Text("＋ কালেকশন") }
+            Button(onClick = { dialog = "settings" }, modifier = Modifier.weight(1f)) { Text("⚙ সেটিংস") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = { csvText = ""; dialog = "import" }, modifier = Modifier.weight(1f)) { Text("CSV Import") }
+            androidx.compose.material3.OutlinedButton(onClick = { vm.export { csvText = it; dialog = "export" } }, modifier = Modifier.weight(1f)) { Text("CSV Export") }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("সাম্প্রতিক কালেকশন", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        if (transactions.isEmpty()) Text("এই সময়সীমায় কোনো কালেকশন নেই। নতুন কালেকশন যোগ করুন।", color = Muted, modifier = Modifier.padding(vertical = 12.dp))
+        transactions.forEach { item ->
+            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(item.description, color = TealDark, fontWeight = FontWeight.Bold)
+                        Text(item.transactionDate, color = Muted, fontSize = 12.sp)
+                    }
+                    Text("৳ ${money.format(item.amountPaisa / 100.0)}", color = Teal, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { vm.delete(item.id) { message = it } }) { Text("মুছুন") }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("অন্যান্য মডিউল", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        erpModules.forEach { module ->
+            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onModuleClick(module) }, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(module.title, color = TealDark, fontWeight = FontWeight.SemiBold)
+                    Text("খুলুন ›", color = Teal)
+                }
+            }
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("আগের পেজে ফিরুন") }
+        message?.let { Text(it, color = Teal, modifier = Modifier.padding(8.dp)) }
     }
+    if (dialog == "add") AlertDialog(
+        onDismissRequest = { dialog = "" }, title = { Text("কালেকশন যোগ করুন") },
+        text = { Column {
+            TextField(value = description, onValueChange = { description = it }, label = { Text("বিবরণ") })
+            TextField(value = amount, onValueChange = { amount = it }, label = { Text("পরিমাণ (BDT)") })
+        } },
+        confirmButton = { TextButton(onClick = { vm.add(java.time.LocalDate.now(),description,amount) { message = it }; description = ""; amount = ""; dialog = "" }) { Text("সংরক্ষণ") } },
+        dismissButton = { TextButton(onClick = { dialog = "" }) { Text("বাতিল") } }
+    )
+    if (dialog == "settings") AlertDialog(
+        onDismissRequest = { dialog = "" }, title = { Text("Dashboard Settings") },
+        text = { Column {
+            TextField(value = title, onValueChange = { title = it }, label = { Text("Dashboard নাম") })
+            TextField(value = target, onValueChange = { target = it }, label = { Text("মাসিক টার্গেট (৳)") })
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked = notifications, onCheckedChange = { notifications = it })
+                Text("নোটিফিকেশন চালু")
+            }
+        } },
+        confirmButton = { TextButton(onClick = { vm.save(title,target,notifications) { message = it }; dialog = "" }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = { dialog = "" }) { Text("বাতিল") } }
+    )
+    if (dialog == "import" || dialog == "export") AlertDialog(
+        onDismissRequest = { dialog = "" },
+        title = { Text(if (dialog == "import") "CSV Import" else "CSV Export") },
+        text = { Column {
+            Text(if (dialog == "import") "date,description,amount_taka,type ফরম্যাটে CSV পেস্ট করুন। তারিখ YYYY-MM-DD হবে।" else "Room Database থেকে Export করা CSV ডেটা।")
+            TextField(value = csvText, onValueChange = { csvText = it }, minLines = 4, maxLines = 8)
+        } },
+        confirmButton = {
+            TextButton(onClick = {
+                if (dialog == "import") { vm.import(csvText) { message = it } }
+                else { val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager; clip.setPrimaryClip(android.content.ClipData.newPlainText("CleanCity CSV",csvText)); message = "CSV ক্লিপবোর্ডে কপি হয়েছে" }
+                dialog = ""
+            }) { Text(if (dialog == "import") "Import" else "Copy CSV") }
+        },
+        dismissButton = { TextButton(onClick = { dialog = "" }) { Text("বন্ধ") } }
+    )
 }
 
 @Composable
