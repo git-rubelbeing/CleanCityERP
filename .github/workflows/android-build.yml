@@ -1,4 +1,4 @@
-name: Android Debug APK
+name: CleanCity Android APK
 
 on:
   push:
@@ -29,20 +29,21 @@ jobs:
       - name: Set up Android SDK tools
         uses: android-actions/setup-android@v3
         with:
-          # Install SDK packages explicitly in the next step.
           packages: ''
 
       - name: Install Android SDK packages
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Build CleanCity APK
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/CleanCity.apk
 
-      - name: Upload APK artifact
+      - name: Upload CleanCity APK
         uses: actions/upload-artifact@v4
         with:
-          name: cleancity-android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: CleanCity-Android
+          path: app/build/outputs/apk/debug/CleanCity.apk
           if-no-files-found: error
           retention-days: 14
