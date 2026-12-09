@@ -30,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -274,26 +276,33 @@ private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) 
                 labels.forEachIndexed { index, label ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(label, color = TealDark, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        BasicTextField(
+                        TextField(
                             value = inputs[index],
                             onValueChange = { inputs[index] = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Color.White, RoundedCornerShape(10.dp))
-                                .border(1.dp, Teal, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 14.dp, vertical = 15.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = index != 2,
                             textStyle = TextStyle(
-                                color = Color.Black,
+                                color = Color(0xFF111827),
                                 fontSize = 16.sp
                             ),
-                            cursorBrush = SolidColor(Teal),
-                            singleLine = index != 2,
-                            decorationBox = { innerTextField ->
-                                if (inputs[index].isEmpty()) {
-                                    Text("এখানে লিখুন...", color = Color(0xFF757575), fontSize = 16.sp)
-                                }
-                                innerTextField()
-                            }
+                            placeholder = {
+                                Text("এখানে লিখুন...", color = Color(0xFF6B7280), fontSize = 16.sp)
+                            },
+                            colors = TextFieldDefaults.colors(
+                                focusedTextColor = Color(0xFF111827),
+                                unfocusedTextColor = Color(0xFF111827),
+                                disabledTextColor = Color(0xFF6B7280),
+                                errorTextColor = Color(0xFFB3261E),
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
+                                disabledContainerColor = Color(0xFFF3F4F6),
+                                cursorColor = Teal,
+                                focusedIndicatorColor = Teal,
+                                unfocusedIndicatorColor = Teal,
+                                focusedPlaceholderColor = Color(0xFF6B7280),
+                                unfocusedPlaceholderColor = Color(0xFF6B7280)
+                            ),
+                            shape = RoundedCornerShape(10.dp)
                         )
                     }
                 }
