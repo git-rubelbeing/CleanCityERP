@@ -1,6 +1,9 @@
 package bd.cleancity.erp
 
+import android.content.Context
 import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -22,17 +25,20 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +67,17 @@ private val erpModules = listOf(
     ErpModule("রিপোর্ট", "Reports", "বিলিং, সংগ্রহ, কর্মী, বর্জ্য এবং আর্থিক প্রতিবেদন।", listOf("দৈনিক রিপোর্ট", "বকেয়া রিপোর্ট", "সংগ্রহ রিপোর্ট"))
 )
 
+private fun fieldsFor(module: ErpModule, action: String): List<String> = when (module.title) {
+    "গ্রাহক ও ভবন" -> if (action.contains("ভবন")) listOf("ভবন / হোল্ডিং নম্বর", "ঠিকানা / এলাকা", "ফ্ল্যাট সংখ্যা") else listOf("গ্রাহকের নাম", "মোবাইল নম্বর", "ভবন / ফ্ল্যাট নম্বর")
+    "বিল ও পেমেন্ট" -> if (action.contains("পেমেন্ট")) listOf("গ্রাহক / বিল নম্বর", "টাকার পরিমাণ (BDT)", "পেমেন্ট মাধ্যম") else listOf("গ্রাহক / বিল নম্বর", "বিলের মাস", "টাকার পরিমাণ (BDT)")
+    "দৈনিক সংগ্রহ" -> listOf("গ্রাহক / ভবন", "কর্মী / রুট", "সংগ্রহের অবস্থা")
+    "অভিযোগ" -> listOf("অভিযোগকারীর নাম", "মোবাইল / ঠিকানা", "অভিযোগের বিবরণ / অবস্থা")
+    "কর্মী ও উপস্থিতি" -> if (action.contains("উপস্থিতি")) listOf("কর্মীর নাম / ID", "তারিখ", "উপস্থিতির অবস্থা") else listOf("কর্মীর নাম", "মোবাইল নম্বর", "পদবি / বেতন")
+    "বর্জ্য ব্যবস্থাপনা" -> listOf("বর্জ্যের ধরন", "পরিমাণ / ওজন", "এলাকা / গন্তব্য")
+    "যানবাহন" -> listOf("গাড়ির নম্বর", "চালক / রুট", "ট্রিপ / জ্বালানি / সার্ভিস তথ্য")
+    else -> listOf("রিপোর্টের নাম", "তারিখ / সময়কাল", "মন্তব্য")
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,22 +89,23 @@ class MainActivity : ComponentActivity() {
 fun CleanCityApp() {
     var showDashboard by remember { mutableStateOf(false) }
     var selectedModule by remember { mutableStateOf<ErpModule?>(null) }
+    var selectedAction by remember { mutableStateOf<String?>(null) }
     val colors = lightColorScheme(
-        primary = Teal,
-        onPrimary = Color.White,
-        secondary = TealDark,
-        background = Page,
-        surface = Color.White,
-        onSurface = Ink,
-        onBackground = Ink
+        primary = Teal, onPrimary = Color.White, secondary = TealDark,
+        background = Page, surface = Color.White, onSurface = Ink, onBackground = Ink
     )
-
     MaterialTheme(colorScheme = colors) {
         Surface(modifier = Modifier.fillMaxSize(), color = Page) {
             when {
+                selectedModule != null && selectedAction != null -> ActionScreen(
+                    module = selectedModule!!,
+                    action = selectedAction!!,
+                    onBack = { selectedAction = null }
+                )
                 selectedModule != null -> ModuleScreen(
                     module = selectedModule!!,
-                    onBack = { selectedModule = null }
+                    onBack = { selectedModule = null },
+                    onActionClick = { selectedAction = it }
                 )
                 showDashboard -> DashboardScreen(
                     onBack = { showDashboard = false },
@@ -110,27 +128,24 @@ private fun WelcomeScreen(onStart: () -> Unit) {
         Text("বর্জ্য সংগ্রহ, গ্রাহক ব্যবস্থাপনা ও সার্ভিস বিলিং", color = Muted, fontSize = 17.sp)
         Spacer(Modifier.height(28.dp))
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("CleanCity প্রস্তুত", color = TealDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "শুরু করুন চাপলে অফিস ড্যাশবোর্ড খুলবে। এটি প্রাথমিক সংস্করণ; তথ্য সংরক্ষণ, বিলিং ও Sync-এর পূর্ণ ফিচার ধাপে ধাপে যুক্ত হচ্ছে।",
+                    "শুরু করুন চাপলে অফিস ড্যাশবোর্ড খুলবে। এই সংস্করণে মডিউলের ফর্মে তথ্য যোগ, তালিকা দেখা ও মুছে ফেলা যাবে।",
                     color = Ink, fontSize = 16.sp, lineHeight = 25.sp
                 )
-                Text("সংযোগ: Offline-ready shell", color = Muted, fontSize = 14.sp)
+                Text("স্থানীয় ডিভাইসে অফলাইন ডেটা", color = Muted, fontSize = 14.sp)
                 Text("মুদ্রা: BDT  •  ভাষা: বাংলা / English", color = Muted, fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(28.dp))
         Button(
-            onClick = onStart,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Teal)
+            onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Teal)
         ) { Text("শুরু করুন", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
     }
 }
@@ -146,39 +161,27 @@ private fun DashboardScreen(onBack: () -> Unit, onModuleClick: (ErpModule) -> Un
         Text("অফিস ড্যাশবোর্ড", color = Muted, fontSize = 16.sp)
         Spacer(Modifier.height(18.dp))
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = TealDark)
         ) {
             Column(Modifier.padding(18.dp)) {
                 Text("স্বাগতম!", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    "যে মডিউলটি খুলতে চান সেটিতে চাপ দিন। প্রতিটি মডিউলের আলাদা স্ক্রিন ও মেনু আছে।",
-                    color = Color.White, fontSize = 14.sp, lineHeight = 21.sp
-                )
+                Text("মডিউল খুলে প্রয়োজনীয় তথ্য যোগ করুন। তথ্য এই ফোনে অফলাইনে সংরক্ষিত হবে।", color = Color.White, fontSize = 14.sp, lineHeight = 21.sp)
             }
         }
         Spacer(Modifier.height(18.dp))
         Text("মডিউলসমূহ", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         erpModules.chunked(2).forEach { rowModules ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowModules.forEach { module ->
                     Card(
-                        modifier = Modifier.weight(1f).height(126.dp)
-                            .clickable { onModuleClick(module) },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        modifier = Modifier.weight(1f).height(126.dp).clickable { onModuleClick(module) },
+                        shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(13.dp),
-                            verticalArrangement = Arrangement.Center
-                        ) {
+                        Column(Modifier.fillMaxSize().padding(13.dp), verticalArrangement = Arrangement.Center) {
                             Text(module.title, color = TealDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(7.dp))
                             Text(module.english, color = Muted, fontSize = 11.sp)
@@ -191,18 +194,15 @@ private fun DashboardScreen(onBack: () -> Unit, onModuleClick: (ErpModule) -> Un
             }
             Spacer(Modifier.height(10.dp))
         }
-        Button(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) { Text("আগের পেজে ফিরুন", fontSize = 16.sp) }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
+            Text("আগের পেজে ফিরুন", fontSize = 16.sp)
+        }
         Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun ModuleScreen(module: ErpModule, onBack: () -> Unit) {
-    var message by remember { mutableStateOf<String?>(null) }
+private fun ModuleScreen(module: ErpModule, onBack: () -> Unit, onActionClick: (String) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().background(Page)
             .verticalScroll(rememberScrollState()).padding(20.dp)
@@ -212,11 +212,7 @@ private fun ModuleScreen(module: ErpModule, onBack: () -> Unit) {
         Text(module.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text(module.english, color = Muted, fontSize = 14.sp)
         Spacer(Modifier.height(18.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(16.dp)
-        ) {
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text("এই মডিউল", color = TealDark, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
@@ -228,41 +224,139 @@ private fun ModuleScreen(module: ErpModule, onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         module.actions.forEach { action ->
             Card(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                    .clickable { message = "$action ফিচারটি পরবর্তী ডেভেলপমেন্ট ধাপে যুক্ত হবে।" },
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(12.dp)
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable { onActionClick(action) },
+                colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(17.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Row(Modifier.fillMaxWidth().padding(17.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(action, color = TealDark, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text("খুলুন  ›", color = Teal, fontSize = 14.sp)
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text(
-            "নোট: এই সংস্করণে মডিউল নেভিগেশন চালু হয়েছে। প্রকৃত ডেটা যোগ/সম্পাদনা, ডেটাবেস ও Sync এখনো যুক্ত হয়নি।",
-            color = Muted, fontSize = 13.sp, lineHeight = 20.sp
-        )
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onBack,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) { Text("ড্যাশবোর্ডে ফিরুন", fontSize = 16.sp) }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
+            Text("ড্যাশবোর্ডে ফিরুন", fontSize = 16.sp)
+        }
+    }
+}
+
+@Composable
+private fun ActionScreen(module: ErpModule, action: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val key = remember(module.title, action) { "records_" + module.title + "_" + action }
+    val records = remember(key) { mutableStateListOf<List<String>>().apply { addAll(loadRecords(context, key)) } }
+    val labels = fieldsFor(module, action)
+    val inputs = remember(key) { mutableStateListOf("", "", "") }
+    var validation by remember { mutableStateOf<String?>(null) }
+    var deleteIndex by remember { mutableStateOf<Int?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(Page)
+            .verticalScroll(rememberScrollState()).padding(20.dp)
+    ) {
+        Text("CleanCity", color = TealDark, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+        Text(action, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text(module.title + " • " + module.english, color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(18.dp))
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("নতুন তথ্য যোগ করুন", color = TealDark, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                labels.forEachIndexed { index, label ->
+                    OutlinedTextField(
+                        value = inputs[index],
+                        onValueChange = { inputs[index] = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(label) },
+                        singleLine = index != 2
+                    )
+                }
+                if (validation != null) Text(validation!!, color = Color(0xFFB3261E), fontSize = 13.sp)
+                Button(
+                    onClick = {
+                        if (inputs.all { it.isNotBlank() }) {
+                            val item = inputs.toList()
+                            records.add(0, item)
+                            saveRecords(context, key, records)
+                            for (i in inputs.indices) inputs[i] = ""
+                            validation = "তথ্য এই ফোনে সংরক্ষণ হয়েছে।"
+                        } else {
+                            validation = "সব ঘর পূরণ করুন।"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("তথ্য সংরক্ষণ করুন", fontSize = 16.sp) }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("সংরক্ষিত তথ্য", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("মোট: ${records.size}", color = Teal, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (records.isEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Text("এখনো কোনো তথ্য যোগ করা হয়নি। উপরের ফর্ম পূরণ করে সংরক্ষণ করুন।", modifier = Modifier.padding(16.dp), color = Muted)
+            }
+        } else {
+            records.forEachIndexed { index, record ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        record.forEachIndexed { fieldIndex, value ->
+                            Text(labels[fieldIndex] + ": " + value, color = Ink, fontSize = 14.sp)
+                        }
+                        TextButton(onClick = { deleteIndex = index }) { Text("এই রেকর্ড মুছুন", color = Color(0xFFB3261E)) }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
+            Text("মডিউলে ফিরে যান", fontSize = 16.sp)
+        }
+        Spacer(Modifier.height(12.dp))
     }
 
-    if (message != null) {
+    if (deleteIndex != null) {
         AlertDialog(
-            onDismissRequest = { message = null },
-            title = { Text("ফিচার নোট") },
-            text = { Text(message!!) },
+            onDismissRequest = { deleteIndex = null },
+            title = { Text("রেকর্ড মুছবেন?") },
+            text = { Text("এই ফোনের সংরক্ষিত তালিকা থেকে তথ্যটি মুছে যাবে।") },
             confirmButton = {
-                TextButton(onClick = { message = null }) { Text("ঠিক আছে") }
-            }
+                TextButton(onClick = {
+                    records.removeAt(deleteIndex!!)
+                    saveRecords(context, key, records)
+                    deleteIndex = null
+                }) { Text("মুছে ফেলুন") }
+            },
+            dismissButton = { TextButton(onClick = { deleteIndex = null }) { Text("বাতিল") } }
         )
     }
+}
+
+private fun loadRecords(context: Context, key: String): List<List<String>> {
+    val raw = context.getSharedPreferences("cleancity_local_data", Context.MODE_PRIVATE).getString(key, "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
+        (0 until array.length()).map { index ->
+            val row = array.getJSONArray(index)
+            (0 until row.length()).map { row.optString(it, "") }
+        }
+    } catch (_: Exception) { emptyList() }
+}
+
+private fun saveRecords(context: Context, key: String, records: List<List<String>>) {
+    val array = JSONArray()
+    records.forEach { record ->
+        val row = JSONArray()
+        record.forEach { row.put(it) }
+        array.put(row)
+    }
+    context.getSharedPreferences("cleancity_local_data", Context.MODE_PRIVATE)
+        .edit().putString(key, array.toString()).apply()
 }
