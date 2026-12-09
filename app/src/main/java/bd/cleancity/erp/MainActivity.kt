@@ -204,13 +204,13 @@ private fun DashboardScreen(onBack: () -> Unit, onModuleClick: (ErpModule) -> Un
         Spacer(Modifier.height(14.dp))
         Text("রিপোর্টের সময়সীমা", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.Box {
+            Box {
                 TextButton(onClick = { monthMenu = true }) { Text("মাস: $month") }
                 androidx.compose.material3.DropdownMenu(expanded = monthMenu, onDismissRequest = { monthMenu = false }) {
                     (1..12).forEach { m -> androidx.compose.material3.DropdownMenuItem(text = { Text(java.time.Month.of(m).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("bn"))) }, onClick = { month = m; monthMenu = false; vm.selectRange(java.time.LocalDate.of(year,m,1), java.time.LocalDate.of(year,m,1).withDayOfMonth(java.time.LocalDate.of(year,m,1).lengthOfMonth())) }) }
                 }
             }
-            androidx.compose.material3.Box {
+            Box {
                 TextButton(onClick = { yearMenu = true }) { Text("বছর: $year") }
                 androidx.compose.material3.DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
                     (2024..2032).forEach { y -> androidx.compose.material3.DropdownMenuItem(text = { Text(y.toString()) }, onClick = { year = y; yearMenu = false; vm.selectRange(java.time.LocalDate.of(y,month,1), java.time.LocalDate.of(y,month,1).withDayOfMonth(java.time.LocalDate.of(y,month,1).lengthOfMonth())) }) }
