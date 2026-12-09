@@ -105,7 +105,7 @@ private fun WelcomeScreen(onStart: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(Page).padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text("CleanCity ERP", color = TealDark, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("CleanCity", color = TealDark, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Text("বর্জ্য সংগ্রহ, গ্রাহক ব্যবস্থাপনা ও সার্ভিস বিলিং", color = Muted, fontSize = 17.sp)
         Spacer(Modifier.height(28.dp))
@@ -116,7 +116,7 @@ private fun WelcomeScreen(onStart: () -> Unit) {
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("CleanCity ERP প্রস্তুত", color = TealDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("CleanCity প্রস্তুত", color = TealDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "শুরু করুন চাপলে অফিস ড্যাশবোর্ড খুলবে। এটি প্রাথমিক সংস্করণ; তথ্য সংরক্ষণ, বিলিং ও Sync-এর পূর্ণ ফিচার ধাপে ধাপে যুক্ত হচ্ছে।",
                     color = Ink, fontSize = 16.sp, lineHeight = 25.sp
@@ -141,7 +141,7 @@ private fun DashboardScreen(onBack: () -> Unit, onModuleClick: (ErpModule) -> Un
         modifier = Modifier.fillMaxSize().background(Page)
             .verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
-        Text("CleanCity ERP", color = TealDark, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("CleanCity", color = TealDark, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(4.dp))
         Text("অফিস ড্যাশবোর্ড", color = Muted, fontSize = 16.sp)
         Spacer(Modifier.height(18.dp))
@@ -207,7 +207,7 @@ private fun ModuleScreen(module: ErpModule, onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(Page)
             .verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
-        Text("CleanCity ERP", color = TealDark, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("CleanCity", color = TealDark, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(18.dp))
         Text(module.title, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text(module.english, color = Muted, fontSize = 14.sp)
