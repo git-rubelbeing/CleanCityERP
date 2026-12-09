@@ -26,13 +26,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK tools
         uses: android-actions/setup-android@v3
         with:
-          # The legacy "tools" SDK package was removed by Google.
-          # Install only the SDK packages needed by this project.
-          # setup-android expects a comma-separated package list.
-          packages: platform-tools,platforms;android-35,build-tools;35.0.0
+          # Install SDK packages explicitly in the next step.
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
